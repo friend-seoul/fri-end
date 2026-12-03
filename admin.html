@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>FRI.END 신청 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141110;--surface:#1E1A18;--line:#3A322D;--text:#F4ECE6;--muted:#B9ADA6;--coral:#F26B4B;--cream:#EFE2D8;--ok:#7FD6A3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px;display:flex;flex-direction:column;gap:24px}
+h1{margin:0;font-size:26px;font-weight:900}
+input{width:100%;min-height:48px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit}
+button{font-family:inherit;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.btn{background:var(--coral);color:var(--bg);font-weight:700;border:0;border-radius:999px;min-height:44px;padding:10px 22px}
+.ghost{background:transparent;color:var(--text);border:1px solid #6A5F59;border-radius:999px;min-height:40px;padding:8px 16px;font-size:14px}
+.login{max-width:380px;margin:60px auto;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px}
+.card.confirmed{border-color:#2F5A43}
+.info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.name{font-weight:700;font-size:20px}
+.meta{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pics{display:flex;gap:10px}
+.pics img{width:110px;height:146px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in;background:#2A2420}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid #6A5F59;margin-left:8px;vertical-align:middle}
+.badge.ok{color:var(--ok);border-color:#2F5A43}
+.msg{color:#FF9B85;min-height:1.4em}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#lb img{max-width:100%;max-height:100%;border-radius:12px}
+@media(max-width:620px){.card{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="login" class="login" style="display:none">
+<h1>신청 관리</h1>
+<label for="em">이메일</label><input id="em" type="text" inputmode="email" autocomplete="username">
+<label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password">
+<button class="btn" id="in">로그인</button>
+<div class="msg" id="lm" role="status"></div>
+</section>
+
+<section id="app" style="display:none;flex-direction:column;gap:24px">
+<div class="bar">
+<h1>신청 관리 <span id="count" class="meta"></span></h1>
+<div class="actions">
+<button class="ghost" id="reload">새로고침</button>
+<button class="ghost" id="csv">엑셀용 CSV 받기</button>
+<button class="ghost" id="out">로그아웃</button>
+</div>
+</div>
+<div class="msg" id="am" role="status"></div>
+<div id="list" style="display:flex;flex-direction:column;gap:16px"></div>
+</section>
+
+</div>
+<div id="lb" role="dialog" aria-label="사진 크게 보기"><img alt="신청자 사진"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var sb = supabase.createClient(window.FRIEND_CONFIG.url, window.FRIEND_CONFIG.key);
+  var $ = function(id){return document.getElementById(id)};
+  var rows = [];
+
+  function show(logged){ $('login').style.display = logged?'none':'flex'; $('app').style.display = logged?'flex':'none'; }
+  function fmtDate(s){ var d=new Date(s); return d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  function fmtBirth(b){ return b.length===8 ? b.slice(0,4)+'.'+b.slice(4,6)+'.'+b.slice(6,8) : b; }
+  function fmtPhone(p){ return p.length===11 ? p.slice(0,3)+'-'+p.slice(3,7)+'-'+p.slice(7) : p; }
+
+  $('in').onclick = function(){
+    $('lm').textContent='';
+    sb.auth.signInWithPassword({email:$('em').value.trim(), password:$('pw').value}).then(function(r){
+      if(r.error){ $('lm').textContent='이메일 또는 비밀번호를 확인해 주세요.'; return; }
+      $('pw').value=''; start();
+    });
+  };
+  $('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') $('in').click(); });
+  $('out').onclick = function(){ sb.auth.signOut().then(function(){ rows=[]; $('list').textContent=''; show(false); }); };
+  $('reload').onclick = load;
+
+  function start(){ show(true); load(); }
+
+  function load(){
+    $('am').textContent='불러오는 중...';
+    sb.from('applications').select('*').order('created_at',{ascending:false}).then(function(r){
+      if(r.error){ $('am').textContent='불러오지 못했어요: '+r.error.message; return; }
+      rows = r.data || [];
+      $('am').textContent='';
+      $('count').textContent = '('+rows.length+'명)';
+      render();
+    });
+  }
+
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+  function render(){
+    var list=$('list'); list.textContent='';
+    if(!rows.length){ list.appendChild(el('div','meta','아직 신청이 없어요.')); return; }
+    rows.forEach(function(a){
+      var card = el('div','card'+(a.status==='confirmed'?' confirmed':''));
+      var info = el('div','info');
+      var nm = el('div','name', a.name);
+      var b = el('span','badge'+(a.status==='confirmed'?' ok':''), a.status==='confirmed'?'확인 완료':'새 신청');
+      nm.appendChild(b); info.appendChild(nm);
+      info.appendChild(el('div','', fmtPhone(a.phone)));
+      info.appendChild(el('div','', fmtBirth(a.birth)+' · '+a.job));
+      info.appendChild(el('div','meta','신청 '+fmtDate(a.created_at)));
+      var row = el('div','row');
+      var t = el('button','ghost', a.status==='confirmed'?'확인 취소':'확인 완료로 표시');
+      t.onclick=function(){
+        var ns = a.status==='confirmed' ? 'new' : 'confirmed';
+        sb.from('applications').update({status:ns}).eq('id',a.id).then(function(r){ if(r.error){$('am').textContent='저장 실패: '+r.error.message;return;} a.status=ns; render(); });
+      };
+      var d = el('button','ghost','삭제');
+      d.onclick=function(){
+        if(!confirm(a.name+'님의 신청과 사진을 완전히 삭제할까요? 되돌릴 수 없어요.')) return;
+        sb.storage.from('applicant-photos').remove([a.photo1,a.photo2]).then(function(){
+          return sb.from('applications').delete().eq('id',a.id);
+        }).then(function(r){ if(r.error){$('am').textContent='삭제 실패: '+r.error.message;return;} rows=rows.filter(function(x){return x.id!==a.id}); $('count').textContent='('+rows.length+'명)'; render(); });
+      };
+      row.appendChild(t); row.appendChild(d); info.appendChild(row);
+      var pics = el('div','pics');
+      card.appendChild(info); card.appendChild(pics);
+      list.appendChild(card);
+      sb.storage.from('applicant-photos').createSignedUrls([a.photo1,a.photo2],3600).then(function(r){
+        if(r.error||!r.data) return;
+        r.data.forEach(function(x,i){
+          if(!x.signedUrl) return;
+          var im=el('img'); im.alt=a.name+' 사진 '+(i+1); im.src=x.signedUrl;
+          im.onclick=function(){ $('lb').querySelector('img').src=x.signedUrl; $('lb').style.display='flex'; };
+          pics.appendChild(im);
+        });
+      });
+    });
+  }
+  $('lb').onclick=function(){ $('lb').style.display='none'; };
+
+  $('csv').onclick=function(){
+    var q=function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; };
+    var lines=[['신청일시','이름','생년월일','휴대폰번호','직업','상태'].map(q).join(',')];
+    rows.forEach(function(a){ lines.push([new Date(a.created_at).toLocaleString('ko-KR'),a.name,fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.status==='confirmed'?'확인 완료':'새 신청'].map(q).join(',')); });
+    var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='friend-applications.csv'; document.body.appendChild(l); l.click(); l.remove(); URL.revokeObjectURL(u);
+  };
+
+  sb.auth.getSession().then(function(r){ if(r.data && r.data.session) start(); else show(false); });
+})();
+</script>
+</body>
+</html>

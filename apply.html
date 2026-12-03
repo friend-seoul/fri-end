@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRI.END 참가 신청</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141110;--surface:#1E1A18;--line:#3A322D;--text:#F4ECE6;--muted:#B9ADA6;--coral:#F26B4B;--cream:#EFE2D8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:17px;line-height:1.7}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:640px;margin:0 auto;padding:32px 20px 96px;display:flex;flex-direction:column;gap:40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:26px;line-height:1}
+.eyebrow{font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:var(--coral);letter-spacing:.2em}
+h1{margin:0;font-weight:900;font-size:40px;line-height:1.3;letter-spacing:-.02em}
+.sub{margin:0;color:#C9BDB6}
+form{display:flex;flex-direction:column;gap:24px}
+.field{display:flex;flex-direction:column;gap:8px}
+label,.lab{font-weight:700;font-size:16px}
+input[type=text],input[type=tel]{width:100%;min-height:50px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit;font-size:17px}
+input:focus-visible,button:focus-visible,.pick:focus-within{outline:2px solid var(--coral);outline-offset:2px}
+.hint{font-size:14px;color:var(--muted)}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pick{position:relative;aspect-ratio:3/4;background:var(--surface);border:1px dashed #6A5F59;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;color:var(--muted);font-size:15px;padding:12px}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.pick.has img{display:block}
+.pick.has span{display:none}
+.consent{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.check{display:flex;gap:12px;align-items:flex-start;font-weight:500}
+.check input{width:22px;height:22px;margin-top:3px;accent-color:var(--coral);flex:none}
+details{font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--cream)}
+details ul{margin:10px 0 0;padding-left:18px}
+.btn{background:var(--coral);color:var(--bg);font-weight:700;font-size:18px;border:0;border-radius:999px;min-height:54px;padding:14px 30px;cursor:pointer;font-family:inherit}
+.btn[disabled]{opacity:.55;cursor:wait}
+.msg{min-height:1.5em;font-size:15px}
+.msg.err{color:#FF9B85}
+.done{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:40px 28px;display:none;flex-direction:column;gap:14px;text-align:center;align-items:center}
+.done h2{margin:0;font-weight:900;font-size:30px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<a class="logo" href="index.html"><svg width="48" height="24" viewBox="0 0 64 32" aria-hidden="true"><circle cx="20" cy="16" r="15" fill="#EFE2D8"/><circle cx="42" cy="16" r="15" fill="#F26B4B"/></svg>FRI.END</a>
+<a href="index.html" style="color:#D9CCC4;font-size:15px;border-bottom:1px solid #6A5F59">소개로 돌아가기</a>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px">
+<span class="eyebrow">APPLY</span>
+<h1>참가 신청</h1>
+<p class="sub">매주 금요일 저녁 8시 ~ 12시<br>서울 서초구 강남대로99길 23-9 지하 1층</p>
+</div>
+
+<form id="f" novalidate>
+<div class="field"><label for="name">이름</label><input id="name" name="name" type="text" autocomplete="name" maxlength="50" required></div>
+<div class="field"><label for="birth">생년월일</label><input id="birth" name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="예: 19950101" required><span class="hint">숫자 8자리로 입력해 주세요.</span></div>
+<div class="field"><label for="phone">휴대폰번호</label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 01012345678" required></div>
+<div class="field"><label for="job">직업</label><input id="job" name="job" type="text" maxlength="100" required></div>
+
+<div class="field">
+<span class="lab">본인 사진 2장</span>
+<div class="photos">
+<label class="pick" id="pick1"><span>사진 1<br>눌러서 선택</span><img alt="선택한 사진 1 미리보기"><input id="photo1" type="file" accept="image/*" aria-label="본인 사진 1"></label>
+<label class="pick" id="pick2"><span>사진 2<br>눌러서 선택</span><img alt="선택한 사진 2 미리보기"><input id="photo2" type="file" accept="image/*" aria-label="본인 사진 2"></label>
+</div>
+</div>
+
+<div class="consent">
+<label class="check"><input id="consent" type="checkbox"><span>개인정보 수집·이용에 동의합니다. (필수)</span></label>
+<details>
+<summary>수집 내용 자세히 보기</summary>
+<ul>
+<li>수집 항목: 이름, 생년월일, 휴대폰번호, 직업, 본인 사진 2장</li>
+<li>수집 목적: 참가 신청 접수 및 참가 안내</li>
+<li>보유 기간: 수집 목적 달성 후 지체 없이 파기</li>
+<li>동의하지 않으시면 신청이 어려워요.</li>
+</ul>
+</details>
+</div>
+
+<input class="hp" type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" id="go" type="submit">신청하기</button>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
+</form>
+
+<div class="done" id="done">
+<svg width="72" height="36" viewBox="0 0 64 32" aria-hidden="true"><circle cx="20" cy="16" r="15" fill="#EFE2D8"/><circle cx="42" cy="16" r="15" fill="#F26B4B"/></svg>
+<h2>신청이 접수됐어요</h2>
+<p class="sub">확인 후 연락드릴게요.</p>
+<a href="index.html" style="border:1px solid #6A5F59;border-radius:999px;padding:12px 26px;margin-top:6px">소개 페이지로 돌아가기</a>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var sb = supabase.createClient(window.FRIEND_CONFIG.url, window.FRIEND_CONFIG.key);
+  var $ = function(id){return document.getElementById(id)};
+  var files = {1:null, 2:null};
+
+  function msg(t, err){ var m=$('msg'); m.textContent=t||''; m.className='msg'+(err?' err':''); }
+
+  function loadBitmap(file){
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, {imageOrientation:'from-image'}).catch(function(){return viaImg(file)});
+    }
+    return viaImg(file);
+  }
+  function viaImg(file){
+    return new Promise(function(res, rej){
+      var u = URL.createObjectURL(file), i = new Image();
+      i.onload = function(){ res(i); };
+      i.onerror = function(){ rej(new Error('image')); };
+      i.src = u;
+    });
+  }
+  function shrink(file){
+    return loadBitmap(file).then(function(b){
+      var w=b.width||b.naturalWidth, h=b.height||b.naturalHeight, m=1600, s=Math.min(1, m/Math.max(w,h));
+      var c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s);
+      c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+      return new Promise(function(res, rej){ c.toBlob(function(bl){ bl?res(bl):rej(new Error('blob')); }, 'image/jpeg', 0.85); });
+    });
+  }
+
+  [1,2].forEach(function(n){
+    $('photo'+n).addEventListener('change', function(e){
+      var f = e.target.files[0], box = $('pick'+n);
+      if(!f){ files[n]=null; box.classList.remove('has'); return; }
+      if(!/^image\//.test(f.type)){ msg('사진 파일만 올릴 수 있어요.', true); e.target.value=''; return; }
+      files[n]=f;
+      var r = new FileReader();
+      r.onload = function(){ box.querySelector('img').src = r.result; box.classList.add('has'); };
+      r.readAsDataURL(f);
+      msg('');
+    });
+  });
+
+  function digits(v){ return String(v||'').replace(/\D/g,''); }
+
+  $('f').addEventListener('submit', function(e){
+    e.preventDefault();
+    if ($('website').value) return;
+    var name=$('name').value.trim(), job=$('job').value.trim(), birth=digits($('birth').value), phone=digits($('phone').value);
+    if(!name){ msg('이름을 입력해 주세요.', true); $('name').focus(); return; }
+    var y=+birth.slice(0,4), mo=+birth.slice(4,6), d=+birth.slice(6,8), now=new Date().getFullYear();
+    if(birth.length!==8 || y<1930 || y>now || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
+    if(!/^01\d{8,9}$/.test(phone)){ msg('휴대폰번호를 확인해 주세요. 예: 01012345678', true); $('phone').focus(); return; }
+    if(!job){ msg('직업을 입력해 주세요.', true); $('job').focus(); return; }
+    if(!files[1] || !files[2]){ msg('본인 사진 2장을 모두 선택해 주세요.', true); return; }
+    if(!$('consent').checked){ msg('개인정보 수집·이용에 동의해 주세요.', true); return; }
+
+    var btn=$('go'); btn.disabled=true; msg('사진을 올리는 중이에요. 잠시만 기다려 주세요.');
+    var id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random().toString(16).slice(2));
+    var p1 = id+'/1.jpg', p2 = id+'/2.jpg';
+
+    Promise.all([shrink(files[1]), shrink(files[2])]).then(function(bl){
+      return sb.storage.from('applicant-photos').upload(p1, bl[0], {contentType:'image/jpeg', upsert:false}).then(function(r){
+        if(r.error) throw r.error;
+        return sb.storage.from('applicant-photos').upload(p2, bl[1], {contentType:'image/jpeg', upsert:false});
+      }).then(function(r){
+        if(r.error) throw r.error;
+        return sb.from('applications').insert({name:name, birth:birth, phone:phone, job:job, photo1:p1, photo2:p2, consent:true});
+      });
+    }).then(function(r){
+      if(r.error) throw r.error;
+      $('f').style.display='none'; $('done').style.display='flex'; window.scrollTo(0,0);
+    }).catch(function(err){
+      console.error(err);
+      msg('신청이 전송되지 않았어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 인스타 DM(@fri.end.seoul)으로 문의해 주세요.', true);
+      btn.disabled=false;
+    });
+  });
+})();
+</script>
+</body>
+</html>
