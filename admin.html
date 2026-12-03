@@ -132,6 +132,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       info.appendChild(el('div','', gk(a.gender)+' · '+won(a.amount)));
       info.appendChild(el('div','', fmtPhone(a.phone)));
       info.appendChild(el('div','', fmtBirth(a.birth)+' · '+a.job));
+      if(a.refund_account) info.appendChild(el('div','','환불계좌 '+a.refund_bank+' '+a.refund_account+' ('+a.refund_holder+')'));
       info.appendChild(el('div','meta','신청 '+fmtDate(a.created_at)));
       var row = el('div','row');
       var t = el('button','ghost', a.status==='confirmed'?'입금 확인 취소':'입금 확인 완료');
@@ -186,8 +187,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 
   $('csv').onclick=function(){
     var q=function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; };
-    var lines=[['참가날짜','신청일시','이름','성별','금액','생년월일','휴대폰번호','직업','입금상태'].map(q).join(',')];
-    rows.forEach(function(a){ lines.push([a.event_date||'',new Date(a.created_at).toLocaleString('ko-KR'),a.name,gk(a.gender),a.amount||'',fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.status==='confirmed'?'입금 확인':'입금 대기'].map(q).join(',')); });
+    var lines=[['참가날짜','신청일시','이름','성별','금액','생년월일','휴대폰번호','직업','환불은행','환불계좌','예금주','입금상태'].map(q).join(',')];
+    rows.forEach(function(a){ lines.push([a.event_date||'',new Date(a.created_at).toLocaleString('ko-KR'),a.name,gk(a.gender),a.amount||'',fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.refund_bank||'',a.refund_account||'',a.refund_holder||'',a.status==='confirmed'?'입금 확인':'입금 대기'].map(q).join(',')); });
     var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
     var u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='friend-applications.csv'; document.body.appendChild(l); l.click(); l.remove(); URL.revokeObjectURL(u);
   };

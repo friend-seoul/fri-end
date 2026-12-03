@@ -27,8 +27,8 @@ h1{margin:0;font-weight:900;font-size:36px;line-height:1.3;letter-spacing:-.02em
 .panel.show{display:flex}
 .field{display:flex;flex-direction:column;gap:8px}
 label,.lab{font-weight:700;font-size:16px}
-input[type=text],input[type=tel]{width:100%;min-height:50px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit;font-size:17px}
-input:focus-visible,button:focus-visible,.pick:focus-within,.seg label:focus-within{outline:2px solid var(--coral);outline-offset:2px}
+select,input[type=text],input[type=tel]{width:100%;min-height:50px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit;font-size:17px}
+select:focus-visible,input:focus-visible,button:focus-visible,.pick:focus-within,.seg label:focus-within{outline:2px solid var(--coral);outline-offset:2px}
 .hint{font-size:14px;color:var(--muted)}
 .cal{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -134,6 +134,13 @@ details ul{margin:10px 0 0;padding-left:18px}
 <div class="field"><label for="phone">휴대폰번호</label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 01012345678" required></div>
 <div class="field"><label for="job">직업</label><input id="job" name="job" type="text" maxlength="100" required></div>
 <div class="field">
+<span class="lab" id="rl">환불 받을 계좌</span>
+<select id="rbank" aria-labelledby="rl" aria-label="은행"><option value="">은행 선택</option><option>국민은행</option><option>신한은행</option><option>우리은행</option><option>하나은행</option><option>농협은행</option><option>기업은행</option><option>카카오뱅크</option><option>토스뱅크</option><option>케이뱅크</option><option>SC제일은행</option><option>새마을금고</option><option>우체국</option><option>수협은행</option><option>부산은행</option><option>대구은행</option><option>광주은행</option><option>전북은행</option><option>경남은행</option><option>제주은행</option><option>산업은행</option><option>씨티은행</option><option>신협</option></select>
+<input id="racct" type="text" inputmode="numeric" maxlength="20" placeholder="계좌번호 (숫자만)" aria-label="계좌번호" autocomplete="off">
+<input id="rholder" type="text" maxlength="30" placeholder="예금주" aria-label="예금주" autocomplete="off">
+<span class="hint">승인되지 않았거나 환불이 필요할 때만 사용해요. 예금주는 보통 신청자 본인 이름이에요.</span>
+</div>
+<div class="field">
 <span class="lab">본인 사진 2장</span>
 <div class="photos">
 <label class="pick" id="pick1"><span>사진 1<br>눌러서 선택</span><img alt="선택한 사진 1 미리보기"><input id="photo1" type="file" accept="image/*" aria-label="본인 사진 1"></label>
@@ -159,8 +166,8 @@ details ul{margin:10px 0 0;padding-left:18px}
 <details>
 <summary>수집 내용 자세히 보기</summary>
 <ul>
-<li>수집 항목: 이름, 성별, 생년월일, 휴대폰번호, 직업, 본인 사진 2장</li>
-<li>수집 목적: 참가 신청 접수 및 참가 안내</li>
+<li>수집 항목: 이름, 성별, 생년월일, 휴대폰번호, 직업, 본인 사진 2장, 환불 계좌(은행·계좌번호·예금주)</li>
+<li>수집 목적: 참가 신청 접수, 승인 심사, 참가 안내 및 환불 처리</li>
 <li>보유 기간: 수집 목적 달성 후 지체 없이 파기</li>
 <li>동의하지 않으시면 신청이 어려워요.</li>
 </ul>
@@ -357,6 +364,10 @@ details ul{margin:10px 0 0;padding-left:18px}
     if(birth.length!==8 || y<1930 || y>cy || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
     if(!/^01\d{8,9}$/.test(phone)){ msg('휴대폰번호를 확인해 주세요. 예: 01012345678', true); $('phone').focus(); return; }
     if(!job){ msg('직업을 입력해 주세요.', true); $('job').focus(); return; }
+    var rb=$('rbank').value, ra=digits($('racct').value), rh=$('rholder').value.trim();
+    if(!rb){ msg('환불 받을 은행을 선택해 주세요.', true); $('rbank').focus(); return; }
+    if(ra.length<8 || ra.length>16){ msg('환불 계좌번호를 숫자로 정확히 입력해 주세요.', true); $('racct').focus(); return; }
+    if(!rh){ msg('환불 계좌 예금주를 입력해 주세요.', true); $('rholder').focus(); return; }
     if(!files[1] || !files[2]){ msg('본인 사진 2장을 모두 선택해 주세요.', true); return; }
     if(!$('refund').checked){ msg('환불 규정에 동의해 주세요.', true); return; }
     if(!$('consent').checked){ msg('개인정보 수집·이용에 동의해 주세요.', true); return; }
@@ -371,7 +382,7 @@ details ul{margin:10px 0 0;padding-left:18px}
         return sb.storage.from('applicant-photos').upload(p2, bl[1], {contentType:'image/jpeg', upsert:false});
       }).then(function(r){
         if(r.error) throw r.error;
-        return sb.from('applications').insert({event_date:selDate, gender:gender, amount:amount, name:name, birth:birth, phone:phone, job:job, photo1:p1, photo2:p2, consent:true});
+        return sb.from('applications').insert({event_date:selDate, gender:gender, amount:amount, name:name, refund_bank:rb, refund_account:ra, refund_holder:rh, birth:birth, phone:phone, job:job, photo1:p1, photo2:p2, consent:true});
       });
     }).then(function(r){
       if(r.error) throw r.error;
