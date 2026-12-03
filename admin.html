@@ -56,6 +56,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 <h1>신청 관리 <span id="count" class="meta"></span></h1>
 <div class="actions">
 <button class="ghost" id="reload">새로고침</button>
+<button class="ghost" id="clean">지난 행사 사진 정리</button>
 <button class="ghost" id="csv">엑셀용 CSV 받기</button>
 <button class="ghost" id="out">로그아웃</button>
 </div>
@@ -141,7 +142,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       var d = el('button','ghost','삭제');
       d.onclick=function(){
         if(!confirm(a.name+'님의 신청과 사진을 완전히 삭제할까요? 되돌릴 수 없어요.')) return;
-        sb.storage.from('applicant-photos').remove([a.photo1,a.photo2]).then(function(){
+        sb.storage.from('applicant-photos').remove([a.photo1,a.photo2].filter(Boolean)).then(function(){
           return sb.from('applications').delete().eq('id',a.id);
         }).then(function(r){ if(r.error){$('am').textContent='삭제 실패: '+r.error.message;return;} rows=rows.filter(function(x){return x.id!==a.id}); $('count').textContent='('+rows.length+'명)'; render(); });
       };
@@ -155,7 +156,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       var pics = el('div','pics');
       card.appendChild(info); card.appendChild(pics);
       list.appendChild(card);
-      sb.storage.from('applicant-photos').createSignedUrls([a.photo1,a.photo2],3600).then(function(r){
+      var ph=[a.photo1,a.photo2].filter(Boolean); if(!ph.length){ pics.appendChild(el('div','meta','사진 정리됨')); return; }
+      sb.storage.from('applicant-photos').createSignedUrls(ph,3600).then(function(r){
         if(r.error||!r.data) return;
         r.data.forEach(function(x,i){
           if(!x.signedUrl) return;
@@ -166,6 +168,20 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       });
     });
   }
+  $('clean').onclick=function(){
+    var today=new Date(); today=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);
+    var old=rows.filter(function(a){ return a.event_date && a.event_date<today && (a.photo1||a.photo2); });
+    if(!old.length){ $('am').textContent='정리할 지난 행사 사진이 없어요.'; return; }
+    if(!confirm('지난 행사 신청자 '+old.length+'명의 사진을 삭제할까요? 이름·연락처 정보는 남고, 사진은 되돌릴 수 없어요.')) return;
+    var paths=[]; old.forEach(function(a){ if(a.photo1)paths.push(a.photo1); if(a.photo2)paths.push(a.photo2); });
+    sb.storage.from('applicant-photos').remove(paths).then(function(r){
+      if(r.error){ $('am').textContent='삭제 실패: '+r.error.message; return; }
+      return sb.from('applications').update({photo1:null,photo2:null}).in('id',old.map(function(a){return a.id;})).then(function(u){
+        if(u.error){ $('am').textContent='기록 갱신 실패: '+u.error.message; return; }
+        $('am').textContent=old.length+'명의 사진을 정리했어요.'; load();
+      });
+    });
+  };
   $('lb').onclick=function(){ $('lb').style.display='none'; };
 
   $('csv').onclick=function(){

@@ -310,10 +310,17 @@ details ul{margin:10px 0 0;padding-left:18px}
   }
   function shrink(file){
     return loadBitmap(file).then(function(b){
-      var w=b.width||b.naturalWidth, h=b.height||b.naturalHeight, m=1600, s=Math.min(1, m/Math.max(w,h));
-      var c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s);
+      var w=b.width||b.naturalWidth, h=b.height||b.naturalHeight, m=1000, sc=Math.min(1, m/Math.max(w,h));
+      var c=document.createElement('canvas'); c.width=Math.round(w*sc); c.height=Math.round(h*sc);
       c.getContext('2d').drawImage(b,0,0,c.width,c.height);
-      return new Promise(function(res, rej){ c.toBlob(function(bl){ bl?res(bl):rej(new Error('blob')); }, 'image/jpeg', 0.85); });
+      var MAX=200*1024, q=0.8;
+      function enc(){
+        return new Promise(function(res, rej){ c.toBlob(function(bl){ bl?res(bl):rej(new Error('blob')); }, 'image/jpeg', q); }).then(function(bl){
+          if(bl.size>MAX && q>0.4){ q-=0.1; return enc(); }
+          return bl;
+        });
+      }
+      return enc();
     });
   }
 
