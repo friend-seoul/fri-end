@@ -22,6 +22,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 .actions{display:flex;gap:10px;flex-wrap:wrap}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px}
 .card.confirmed{border-color:#2F5A43}
+.card.rejected{opacity:.55}
 .info{display:flex;flex-direction:column;gap:4px;min-width:0}
 .name{font-weight:700;font-size:20px}
 .meta{color:var(--muted);font-size:14px}
@@ -112,9 +113,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
   function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 
   function summary(){
-    var m={}; rows.forEach(function(a){ var k=a.event_date||'-'; var o=m[k]||(m[k]={male:0,female:0,paid:0,sum:0}); if(a.gender==='male')o.male++; if(a.gender==='female')o.female++; if(a.status==='confirmed'){o.paid++;o.sum+=a.amount||0;} });
+    var m={}; rows.forEach(function(a){ var k=a.event_date||'-'; var o=m[k]||(m[k]={male:0,female:0,paid:0,sum:0,wait:0}); if(a.status==='rejected') return; if(a.gender==='male')o.male++; if(a.gender==='female')o.female++; if(a.status==='confirmed'){o.paid++;o.sum+=a.amount||0;} if(!a.status||a.status==='new')o.wait++; });
     var box=$('sum'); box.textContent='';
-    Object.keys(m).sort().forEach(function(k){ var o=m[k], c=el('div','sumc'); c.appendChild(el('b','',fmtEvt(k==='-'?null:k))); c.appendChild(el('span','','남 '+o.male+' · 여 '+o.female+' · 총 '+(o.male+o.female)+'명')); c.appendChild(el('span','meta','입금 확인 '+o.paid+'명 · '+won(o.sum))); box.appendChild(c); });
+    Object.keys(m).sort().forEach(function(k){ var o=m[k], c=el('div','sumc'); c.appendChild(el('b','',fmtEvt(k==='-'?null:k))); c.appendChild(el('span','','남 '+o.male+' · 여 '+o.female+' · 총 '+(o.male+o.female)+'명')); c.appendChild(el('span','meta','확인 대기 '+o.wait+'명 · 입금 확인 '+o.paid+'명 · '+won(o.sum))); box.appendChild(c); });
   }
 
   function render(){
@@ -124,10 +125,12 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
     var last=null;
     rows.forEach(function(a){
       if(a.event_date!==last){ last=a.event_date; list.appendChild(el('div','datehead',fmtEvt(a.event_date))); }
-      var card = el('div','card'+(a.status==='confirmed'?' confirmed':''));
+      var st = a.status||'new';
+      var LAB = {new:'확인 대기', approved:'입금 대기', confirmed:'입금 확인', rejected:'불합격'};
+      var card = el('div','card'+(st==='confirmed'?' confirmed':'')+(st==='rejected'?' rejected':''));
       var info = el('div','info');
       var nm = el('div','name', a.name);
-      var b = el('span','badge'+(a.status==='confirmed'?' ok':''), a.status==='confirmed'?'입금 확인':'입금 대기');
+      var b = el('span','badge'+(st==='confirmed'?' ok':''), LAB[st]||st);
       nm.appendChild(b); info.appendChild(nm);
       info.appendChild(el('div','', gk(a.gender)+' · '+won(a.amount)));
       info.appendChild(el('div','', fmtPhone(a.phone)));
@@ -135,11 +138,26 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       if(a.refund_account) info.appendChild(el('div','','환불계좌 '+a.refund_bank+' '+a.refund_account+' ('+a.refund_holder+')'));
       info.appendChild(el('div','meta','신청 '+fmtDate(a.created_at)));
       var row = el('div','row');
-      var t = el('button','ghost', a.status==='confirmed'?'입금 확인 취소':'입금 확인 완료');
-      t.onclick=function(){
-        var ns = a.status==='confirmed' ? 'new' : 'confirmed';
-        sb.from('applications').update({status:ns}).eq('id',a.id).then(function(r){ if(r.error){$('am').textContent='저장 실패: '+r.error.message;return;} a.status=ns; render(); });
-      };
+      function setSt(ns, label){
+        var bt = el('button','ghost',label);
+        bt.onclick=function(){ sb.from('applications').update({status:ns}).eq('id',a.id).then(function(r){ if(r.error){$('am').textContent='저장 실패: '+r.error.message;return;} a.status=ns; render(); }); };
+        row.appendChild(bt);
+      }
+      function smsBtn(label, txt){
+        var sm = el('a','ghost',label);
+        sm.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:var(--text)';
+        sm.href='sms:'+a.phone+'?&body='+encodeURIComponent(txt);
+        var cb = el('button','ghost','문구 복사');
+        cb.onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ $('am').textContent=a.name+'님 문구를 복사했어요. 문자 앱에 붙여넣어 주세요.'; }); }catch(e){ $('am').textContent='복사에 실패했어요.'; } };
+        row.appendChild(sm); row.appendChild(cb);
+      }
+      var payTxt = '[FRI.END] '+a.name+'님, '+fmtEvt(a.event_date)+' 참가 신청이 확인됐어요!\n아래 계좌로 입금해 주시면 참가가 확정돼요.\n\n우리은행 1002-438-869644 (박하람)\n입금액 '+won(a.amount)+'\n입금자명은 신청하신 이름과 같게 해주세요.\n\n입장 시 신분증을 꼭 지참해 주세요!';
+      var okTxt = '[FRI.END] '+a.name+'님, 입금이 확인되어 참가가 확정됐어요!\n'+fmtEvt(a.event_date)+' 저녁 8시\n서울 서초구 강남대로99길 23-9 지하 1층\n\n입장 시 신분증을 꼭 지참해 주세요!\n그날 만나요 :)';
+      var noTxt = '[FRI.END] '+a.name+'님, 신청해 주셔서 감사해요. 아쉽지만 이번 회차는 참가가 어려워 안내드려요. 다음 기회에 다시 만나길 바라요.';
+      if(st==='new'){ setSt('approved','통과'); setSt('rejected','불합격'); }
+      else if(st==='approved'){ smsBtn('입금 안내 문자', payTxt); setSt('confirmed','입금 확인 완료'); setSt('new','통과 취소'); }
+      else if(st==='confirmed'){ smsBtn('확정 문자', okTxt); setSt('approved','입금 확인 취소'); }
+      else if(st==='rejected'){ smsBtn('불합격 안내 문자', noTxt); setSt('new','되돌리기'); }
       var d = el('button','ghost','삭제');
       d.onclick=function(){
         if(!confirm(a.name+'님의 신청과 사진을 완전히 삭제할까요? 되돌릴 수 없어요.')) return;
@@ -147,13 +165,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
           return sb.from('applications').delete().eq('id',a.id);
         }).then(function(r){ if(r.error){$('am').textContent='삭제 실패: '+r.error.message;return;} rows=rows.filter(function(x){return x.id!==a.id}); $('count').textContent='('+rows.length+'명)'; render(); });
       };
-      var sm = el('a','ghost','문자 보내기');
-      sm.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:var(--text)';
-      var txt = '[FRI.END] '+a.name+'님, 입금이 확인되어 참가가 확정됐어요!\n'+fmtEvt(a.event_date)+' 저녁 8시\n서울 서초구 강남대로99길 23-9 지하 1층\n\n입장 시 신분증을 꼭 지참해 주세요!\n그날 만나요 :)';
-      sm.href='sms:'+a.phone+'?&body='+encodeURIComponent(txt);
-      var cb = el('button','ghost','문구 복사');
-      cb.onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ $('am').textContent=a.name+'님 문구를 복사했어요. 문자 앱에 붙여넣어 주세요.'; }); }catch(e){ $('am').textContent='복사에 실패했어요.'; } };
-      row.appendChild(t); row.appendChild(sm); row.appendChild(cb); row.appendChild(d); info.appendChild(row);
+      row.appendChild(d); info.appendChild(row);
       var pics = el('div','pics');
       card.appendChild(info); card.appendChild(pics);
       list.appendChild(card);
@@ -188,7 +200,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
   $('csv').onclick=function(){
     var q=function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; };
     var lines=[['참가날짜','신청일시','이름','성별','금액','생년월일','휴대폰번호','직업','환불은행','환불계좌','예금주','입금상태'].map(q).join(',')];
-    rows.forEach(function(a){ lines.push([a.event_date||'',new Date(a.created_at).toLocaleString('ko-KR'),a.name,gk(a.gender),a.amount||'',fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.refund_bank||'',a.refund_account||'',a.refund_holder||'',a.status==='confirmed'?'입금 확인':'입금 대기'].map(q).join(',')); });
+    rows.forEach(function(a){ lines.push([a.event_date||'',new Date(a.created_at).toLocaleString('ko-KR'),a.name,gk(a.gender),a.amount||'',fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.refund_bank||'',a.refund_account||'',a.refund_holder||'',({new:'확인 대기',approved:'입금 대기',confirmed:'입금 확인',rejected:'불합격'})[a.status||'new']].map(q).join(',')); });
     var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
     var u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='friend-applications.csv'; document.body.appendChild(l); l.click(); l.remove(); URL.revokeObjectURL(u);
   };

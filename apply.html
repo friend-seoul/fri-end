@@ -98,7 +98,7 @@ details ul{margin:10px 0 0;padding-left:18px}
 </div>
 
 <ol class="steps" id="steps" aria-label="신청 단계">
-<li class="on">1 날짜 선택</li><li>2 정보 입력</li><li>3 입금</li>
+<li class="on">1 날짜 선택</li><li>2 정보 입력</li><li>3 접수 완료</li>
 </ol>
 
 <!-- STEP 1 -->
@@ -153,7 +153,6 @@ details ul{margin:10px 0 0;padding-left:18px}
 <details open>
 <summary>환불 규정</summary>
 <ul>
-<li>신청 확인 결과 참가가 어려운 경우: 전액 환불</li>
 <li>참가일 7일 전까지 취소: 전액 환불</li>
 <li>참가일 6일 ~ 3일 전 취소: 50% 환불</li>
 <li>참가일 2일 전 ~ 당일 취소 및 불참: 환불 불가</li>
@@ -177,26 +176,24 @@ details ul{margin:10px 0 0;padding-left:18px}
 <input class="hp" type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="btns">
 <button type="button" class="ghost" id="back1">이전</button>
-<button class="btn" id="go" type="submit">다음: 입금 안내</button>
+<button class="btn" id="go" type="submit">신청하기</button>
 </div>
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 </form>
 </section>
 
 <!-- STEP 3 -->
-<section class="panel" id="p3" aria-label="입금 안내">
-<div class="note">신청이 접수됐어요. 아래 계좌로 입금해 주세요. 신청 내용 확인과 입금 확인이 끝나면 확정 문자를 보내드려요.</div>
+<section class="panel" id="p3" aria-label="신청 접수 완료">
+<div class="note">신청이 접수됐어요! 아직 입금하지 마세요. 신청 내용을 확인한 뒤, 참가가 가능하면 <b>입금 계좌를 문자로 안내</b>해 드려요.</div>
 <div class="pay">
-<div class="rowkv" style="border-top:0;padding-top:0"><span>입금 금액</span><span class="amount" id="amt"></span></div>
-<div class="rowkv"><span>은행</span><b>우리은행</b></div>
-<div class="rowkv"><span>계좌번호</span><span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b id="acct">1002-438-869644</b><button type="button" class="copy" id="cp">계좌번호 복사</button></span></div>
-<div class="rowkv"><span>예금주</span><b>박하람</b></div>
+<div class="rowkv" style="border-top:0;padding-top:0"><span>입금 예정 금액</span><span class="amount" id="amt"></span></div>
 <div class="rowkv"><span>참가 날짜</span><b id="sdate"></b></div>
 <div class="rowkv"><span>신청자</span><b id="sname"></b></div>
+<div class="rowkv"><span>안내 방법</span><b>입력하신 휴대폰으로 문자 발송</b></div>
 </div>
+<p class="sub">문자를 받은 뒤 안내된 계좌로 입금하시면 참가가 확정돼요. 입금자명은 신청하신 이름과 같게 해주세요. 입장 시 <b>신분증을 꼭 지참</b>해 주세요.</p>
 <details class="rf"><summary>환불 규정 다시 보기</summary>
 <ul>
-<li>신청 확인 결과 참가가 어려운 경우: 전액 환불</li>
 <li>참가일 7일 전까지 취소: 전액 환불</li>
 <li>참가일 6일 ~ 3일 전 취소: 50% 환불</li>
 <li>참가일 2일 전 ~ 당일 취소 및 불참: 환불 불가</li>
@@ -204,9 +201,7 @@ details ul{margin:10px 0 0;padding-left:18px}
 <li>취소와 환불은 인스타그램 DM(@fri.end.seoul)으로 요청해 주세요.</li>
 </ul>
 </details>
-<p class="sub">입금자명은 신청하신 이름과 같게 해주세요. 신청 내용 확인과 입금 확인이 끝나면 참가가 확정돼요. 입장 시 <b>신분증을 꼭 지참</b>해 주세요.</p>
 <div class="btns"><a class="btn" href="index.html" style="display:flex;align-items:center;justify-content:center">소개 페이지로 돌아가기</a></div>
-<div class="msg" id="cpmsg" role="status" aria-live="polite"></div>
 </section>
 </div>
 
@@ -398,12 +393,6 @@ details ul{margin:10px 0 0;padding-left:18px}
     });
   });
 
-  $('cp').onclick=function(){
-    var t = '1002-438-869644';
-    try {
-      navigator.clipboard.writeText(t).then(function(){ $('cpmsg').textContent='계좌번호가 복사됐어요.'; }, function(){ $('cpmsg').textContent='복사가 안 되면 계좌번호를 직접 선택해서 복사해 주세요.'; });
-    } catch(e){ $('cpmsg').textContent='복사가 안 되면 계좌번호를 직접 선택해서 복사해 주세요.'; }
-  };
 })();
 </script>
 </body>
