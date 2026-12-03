@@ -41,6 +41,13 @@ input:focus-visible,button:focus-visible,.pick:focus-within,.seg label:focus-wit
 .day.fri{color:var(--text);border:1px solid var(--coral);background:#2A1E1A;font-weight:700;cursor:pointer}
 .day.fri:hover{background:#3A251E}
 .day.sel{background:var(--coral);color:var(--bg);border-color:var(--coral)}
+.slots{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slots.show{display:grid}
+.slot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.slot b{font-size:22px;font-variant-numeric:tabular-nums}
+.slot.full b{color:var(--muted)}
+.slot span{font-size:14px;color:var(--muted)}
+.seg label.dis{opacity:.4;cursor:not-allowed}
 .picked{min-height:1.7em;font-weight:700;color:var(--cream)}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .seg label{display:flex;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-weight:700}
@@ -106,6 +113,7 @@ details ul{margin:10px 0 0;padding-left:18px}
 <div class="grid" id="days" style="margin-top:6px"></div>
 </div>
 <span class="hint">참가는 매주 금요일만 가능해요. 테두리가 있는 날짜를 눌러 주세요.</span>
+<div class="slots" id="slots" role="status" aria-live="polite"></div>
 <div class="picked" id="picked" role="status" aria-live="polite"></div>
 <div class="btns"><button type="button" class="btn" id="to2" disabled>다음</button></div>
 </section>
@@ -200,6 +208,7 @@ details ul{margin:10px 0 0;padding-left:18px}
   var files = {1:null, 2:null};
   var selDate = null;       // 'YYYY-MM-DD'
   var PRICE = {male:59000, female:39000};
+  var left = {male:null, female:null};
   var DOW = ['일','월','화','수','목','금','토'];
 
   function pad(n){ return (n<10?'0':'')+n; }
@@ -210,6 +219,34 @@ details ul{margin:10px 0 0;padding-left:18px}
   var maxM = new Date(today.getFullYear(), today.getMonth()+3, 1);
   var maxView = {y: maxM.getFullYear(), m: maxM.getMonth()};
 
+  function showSlots(str){
+    var box=$('slots'); box.classList.remove('show'); left={male:null,female:null};
+    $('to2').disabled=true;
+    sb.rpc('get_slots',{d:str}).then(function(r){
+      if(selDate!==str) return;
+      if(r.error||!r.data||!r.data.length){ box.textContent=''; $('to2').disabled=false; return; }
+      var o=r.data[0], lm=Math.max(0,o.cap-o.male), lf=Math.max(0,o.cap-o.female);
+      left={male:lm,female:lf};
+      box.textContent='';
+      [['남자',lm],['여자',lf]].forEach(function(x){
+        var c=document.createElement('div'); c.className='slot'+(x[1]===0?' full':'');
+        var b=document.createElement('b'); b.textContent = x[1]===0 ? '마감' : x[1]+'자리';
+        var sp=document.createElement('span'); sp.textContent=x[0]+' 남은 자리';
+        c.appendChild(sp); c.appendChild(b); box.appendChild(c);
+      });
+      box.classList.add('show');
+      $('to2').disabled = (lm===0 && lf===0);
+      if(lm===0&&lf===0) $('picked').textContent += ' · 이 날은 마감됐어요. 다른 날짜를 골라 주세요.';
+    },function(){ $('to2').disabled=false; });
+  }
+  function applyGenderState(){
+    document.querySelectorAll('input[name=gender]').forEach(function(i){
+      var full = left[i.value]===0, lab=i.closest('label');
+      i.disabled=full; lab.classList.toggle('dis',full);
+      lab.querySelector('span').textContent = (i.value==='male'?'남자':'여자')+(full?' (마감)':'');
+      if(full) i.checked=false;
+    });
+  }
   function setStep(n){
     ['p1','p2','p3'].forEach(function(id,i){ $(id).classList.toggle('show', i===n-1); });
     var li = $('steps').children;
@@ -240,7 +277,7 @@ details ul{margin:10px 0 0;padding-left:18px}
         el.className = 'day fri'+(selDate===str?' sel':'');
         el.setAttribute('aria-label', (view.m+1)+'월 '+d+'일 금요일 선택');
         el.setAttribute('aria-pressed', selDate===str ? 'true':'false');
-        (function(s){ el.onclick=function(){ selDate=s; $('picked').textContent='선택한 날짜: '+label(s)+' · 저녁 8시 ~ 12시'; $('to2').disabled=false; renderCal(); }; })(str);
+        (function(s){ el.onclick=function(){ selDate=s; $('picked').textContent='선택한 날짜: '+label(s)+' · 저녁 8시 ~ 12시'; renderCal(); showSlots(s); }; })(str);
       } else {
         el = document.createElement('div'); el.className='day';
       }
@@ -252,7 +289,7 @@ details ul{margin:10px 0 0;padding-left:18px}
   $('next').onclick=function(){ if(view.m===11){view={y:view.y+1,m:0};} else {view={y:view.y,m:view.m+1};} renderCal(); };
   renderCal();
 
-  $('to2').onclick=function(){ if(selDate) setStep(2); };
+  $('to2').onclick=function(){ if(selDate){ applyGenderState(); setStep(2); } };
   $('back1').onclick=function(){ setStep(1); };
 
   function msg(t, err){ var m=$('msg'); m.textContent=t||''; m.className='msg'+(err?' err':''); }
@@ -305,6 +342,7 @@ details ul{margin:10px 0 0;padding-left:18px}
     if(!name){ msg('이름을 입력해 주세요.', true); $('name').focus(); return; }
     if(!g){ msg('성별을 선택해 주세요.', true); return; }
     var gender = g.value;
+    if(left[gender]===0){ msg('선택하신 성별은 이 날짜가 마감됐어요.', true); return; }
     var y=+birth.slice(0,4), mo=+birth.slice(4,6), d=+birth.slice(6,8), cy=new Date().getFullYear();
     if(birth.length!==8 || y<1930 || y>cy || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
     if(!/^01\d{8,9}$/.test(phone)){ msg('휴대폰번호를 확인해 주세요. 예: 01012345678', true); $('phone').focus(); return; }
@@ -333,7 +371,7 @@ details ul{margin:10px 0 0;padding-left:18px}
       setStep(3);
     }).catch(function(err){
       console.error(err);
-      msg('신청이 전송되지 않았어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 인스타 DM(@fri.end.seoul)으로 문의해 주세요.', true);
+      msg((err && err.code==='42501') ? '방금 자리가 마감됐을 수 있어요. 날짜를 다시 선택해 확인해 주세요.' : '신청이 전송되지 않았어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 인스타 DM(@fri.end.seoul)으로 문의해 주세요.', true);
       btn.disabled=false; btn.classList.remove('wait');
     });
   });
