@@ -145,7 +145,13 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
           return sb.from('applications').delete().eq('id',a.id);
         }).then(function(r){ if(r.error){$('am').textContent='삭제 실패: '+r.error.message;return;} rows=rows.filter(function(x){return x.id!==a.id}); $('count').textContent='('+rows.length+'명)'; render(); });
       };
-      row.appendChild(t); row.appendChild(d); info.appendChild(row);
+      var sm = el('a','ghost','문자 보내기');
+      sm.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:var(--text)';
+      var txt = '[FRI.END] '+a.name+'님, 입금이 확인되어 참가가 확정됐어요!\n'+fmtEvt(a.event_date)+' 저녁 8시\n서울 서초구 강남대로99길 23-9 지하 1층\n그날 만나요 :)';
+      sm.href='sms:'+a.phone+'?&body='+encodeURIComponent(txt);
+      var cb = el('button','ghost','문구 복사');
+      cb.onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ $('am').textContent=a.name+'님 문구를 복사했어요. 문자 앱에 붙여넣어 주세요.'; }); }catch(e){ $('am').textContent='복사에 실패했어요.'; } };
+      row.appendChild(t); row.appendChild(sm); row.appendChild(cb); row.appendChild(d); info.appendChild(row);
       var pics = el('div','pics');
       card.appendChild(info); card.appendChild(pics);
       list.appendChild(card);
