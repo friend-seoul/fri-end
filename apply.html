@@ -130,7 +130,7 @@ details ul{margin:10px 0 0;padding-left:18px}
 <label><input type="radio" name="gender" value="female"><span>여자</span></label>
 </div>
 </div>
-<div class="field"><label for="birth">생년월일</label><input id="birth" name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="예: 19950101" required><span class="hint">숫자 8자리로 입력해 주세요.</span></div>
+<div class="field"><label for="birth">생년월일</label><input id="birth" name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="예: 19950101" required><span class="hint">숫자 8자리로 입력해 주세요. 성인만 참가할 수 있어요.</span></div>
 <div class="field"><label for="phone">휴대폰번호</label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 01012345678" required></div>
 <div class="field"><label for="job">직업</label><input id="job" name="job" type="text" maxlength="100" required></div>
 <div class="field">
@@ -358,6 +358,7 @@ details ul{margin:10px 0 0;padding-left:18px}
     if(left[gender]===0){ msg('선택하신 성별은 이 날짜가 마감됐어요.', true); return; }
     var y=+birth.slice(0,4), mo=+birth.slice(4,6), d=+birth.slice(6,8), cy=new Date().getFullYear();
     if(birth.length!==8 || y<1930 || y>cy || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
+    if(cy-y<19){ msg('주류가 제공되는 모임이라 성인(만 19세가 되는 해의 1월 1일이 지난 분)만 신청할 수 있어요.', true); $('birth').focus(); return; }
     if(!/^01\d{8,9}$/.test(phone)){ msg('휴대폰번호를 확인해 주세요. 예: 01012345678', true); $('phone').focus(); return; }
     if(!job){ msg('직업을 입력해 주세요.', true); $('job').focus(); return; }
     var rb=$('rbank').value, ra=digits($('racct').value), rh=$('rholder').value.trim();
