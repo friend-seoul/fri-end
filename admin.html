@@ -148,7 +148,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
       };
       var sm = el('a','ghost','문자 보내기');
       sm.style.cssText='display:inline-flex;align-items:center;text-decoration:none;color:var(--text)';
-      var txt = '[FRI.END] '+a.name+'님, 입금이 확인되어 참가가 확정됐어요!\n'+fmtEvt(a.event_date)+' 저녁 8시\n서울 서초구 강남대로99길 23-9 지하 1층\n그날 만나요 :)';
+      var txt = '[FRI.END] '+a.name+'님, 입금이 확인되어 참가가 확정됐어요!\n'+fmtEvt(a.event_date)+' 저녁 8시\n서울 서초구 강남대로99길 23-9 지하 1층\n\n입장 시 신분증을 꼭 지참해 주세요!\n그날 만나요 :)';
       sm.href='sms:'+a.phone+'?&body='+encodeURIComponent(txt);
       var cb = el('button','ghost','문구 복사');
       cb.onclick=function(){ try{ navigator.clipboard.writeText(txt).then(function(){ $('am').textContent=a.name+'님 문구를 복사했어요. 문자 앱에 붙여넣어 주세요.'; }); }catch(e){ $('am').textContent='복사에 실패했어요.'; } };
