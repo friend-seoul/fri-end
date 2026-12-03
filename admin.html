@@ -31,6 +31,10 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid #6A5F59;margin-left:8px;vertical-align:middle}
 .badge.ok{color:var(--ok);border-color:#2F5A43}
 .msg{color:#FF9B85;min-height:1.4em}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.sumc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.sumc b{font-size:18px}
+.datehead{font-weight:900;font-size:20px;margin-top:8px;color:var(--cream)}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 #lb img{max-width:100%;max-height:100%;border-radius:12px}
 @media(max-width:620px){.card{grid-template-columns:1fr}}
@@ -57,6 +61,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 </div>
 </div>
 <div class="msg" id="am" role="status"></div>
+<div id="sum" class="sum"></div>
 <div id="list" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
 
@@ -74,6 +79,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
   function show(logged){ $('login').style.display = logged?'none':'flex'; $('app').style.display = logged?'flex':'none'; }
   function fmtDate(s){ var d=new Date(s); return d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
   function fmtBirth(b){ return b.length===8 ? b.slice(0,4)+'.'+b.slice(4,6)+'.'+b.slice(6,8) : b; }
+  function fmtEvt(s){ if(!s) return '날짜 없음'; var p=s.split('-'); return (+p[1])+'월 '+(+p[2])+'일 (금)'; }
+  function won(n){ return String(n||0).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'원'; }
+  function gk(g){ return g==='male'?'남자':(g==='female'?'여자':'-'); }
   function fmtPhone(p){ return p.length===11 ? p.slice(0,3)+'-'+p.slice(3,7)+'-'+p.slice(7) : p; }
 
   $('in').onclick = function(){
@@ -91,7 +99,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 
   function load(){
     $('am').textContent='불러오는 중...';
-    sb.from('applications').select('*').order('created_at',{ascending:false}).then(function(r){
+    sb.from('applications').select('*').order('event_date',{ascending:true}).order('created_at',{ascending:true}).then(function(r){
       if(r.error){ $('am').textContent='불러오지 못했어요: '+r.error.message; return; }
       rows = r.data || [];
       $('am').textContent='';
@@ -102,20 +110,30 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 
   function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 
+  function summary(){
+    var m={}; rows.forEach(function(a){ var k=a.event_date||'-'; var o=m[k]||(m[k]={male:0,female:0,paid:0,sum:0}); if(a.gender==='male')o.male++; if(a.gender==='female')o.female++; if(a.status==='confirmed'){o.paid++;o.sum+=a.amount||0;} });
+    var box=$('sum'); box.textContent='';
+    Object.keys(m).sort().forEach(function(k){ var o=m[k], c=el('div','sumc'); c.appendChild(el('b','',fmtEvt(k==='-'?null:k))); c.appendChild(el('span','','남 '+o.male+' · 여 '+o.female+' · 총 '+(o.male+o.female)+'명')); c.appendChild(el('span','meta','입금 확인 '+o.paid+'명 · '+won(o.sum))); box.appendChild(c); });
+  }
+
   function render(){
+    summary();
     var list=$('list'); list.textContent='';
     if(!rows.length){ list.appendChild(el('div','meta','아직 신청이 없어요.')); return; }
+    var last=null;
     rows.forEach(function(a){
+      if(a.event_date!==last){ last=a.event_date; list.appendChild(el('div','datehead',fmtEvt(a.event_date))); }
       var card = el('div','card'+(a.status==='confirmed'?' confirmed':''));
       var info = el('div','info');
       var nm = el('div','name', a.name);
-      var b = el('span','badge'+(a.status==='confirmed'?' ok':''), a.status==='confirmed'?'확인 완료':'새 신청');
+      var b = el('span','badge'+(a.status==='confirmed'?' ok':''), a.status==='confirmed'?'입금 확인':'입금 대기');
       nm.appendChild(b); info.appendChild(nm);
+      info.appendChild(el('div','', gk(a.gender)+' · '+won(a.amount)));
       info.appendChild(el('div','', fmtPhone(a.phone)));
       info.appendChild(el('div','', fmtBirth(a.birth)+' · '+a.job));
       info.appendChild(el('div','meta','신청 '+fmtDate(a.created_at)));
       var row = el('div','row');
-      var t = el('button','ghost', a.status==='confirmed'?'확인 취소':'확인 완료로 표시');
+      var t = el('button','ghost', a.status==='confirmed'?'입금 확인 취소':'입금 확인 완료');
       t.onclick=function(){
         var ns = a.status==='confirmed' ? 'new' : 'confirmed';
         sb.from('applications').update({status:ns}).eq('id',a.id).then(function(r){ if(r.error){$('am').textContent='저장 실패: '+r.error.message;return;} a.status=ns; render(); });
@@ -146,8 +164,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--coral);outline-
 
   $('csv').onclick=function(){
     var q=function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; };
-    var lines=[['신청일시','이름','생년월일','휴대폰번호','직업','상태'].map(q).join(',')];
-    rows.forEach(function(a){ lines.push([new Date(a.created_at).toLocaleString('ko-KR'),a.name,fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.status==='confirmed'?'확인 완료':'새 신청'].map(q).join(',')); });
+    var lines=[['참가날짜','신청일시','이름','성별','금액','생년월일','휴대폰번호','직업','입금상태'].map(q).join(',')];
+    rows.forEach(function(a){ lines.push([a.event_date||'',new Date(a.created_at).toLocaleString('ko-KR'),a.name,gk(a.gender),a.amount||'',fmtBirth(a.birth),fmtPhone(a.phone),a.job,a.status==='confirmed'?'입금 확인':'입금 대기'].map(q).join(',')); });
     var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
     var u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='friend-applications.csv'; document.body.appendChild(l); l.click(); l.remove(); URL.revokeObjectURL(u);
   };

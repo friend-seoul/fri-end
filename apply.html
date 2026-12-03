@@ -11,18 +11,42 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:17px;line-height:1.7}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:640px;margin:0 auto;padding:32px 20px 96px;display:flex;flex-direction:column;gap:40px}
+button{font-family:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:32px 20px 96px;display:flex;flex-direction:column;gap:32px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:26px;line-height:1}
 .eyebrow{font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:var(--coral);letter-spacing:.2em}
-h1{margin:0;font-weight:900;font-size:40px;line-height:1.3;letter-spacing:-.02em}
+h1{margin:0;font-weight:900;font-size:36px;line-height:1.3;letter-spacing:-.02em}
 .sub{margin:0;color:#C9BDB6}
-form{display:flex;flex-direction:column;gap:24px}
+.steps{display:flex;gap:8px}
+.steps li{list-style:none;flex:1;border-top:3px solid var(--line);padding-top:8px;font-size:14px;color:var(--muted);font-weight:500}
+.steps li.on{border-color:var(--coral);color:var(--text);font-weight:700}
+.steps li.done{border-color:#7a4a3d;color:var(--cream)}
+.steps{margin:0;padding:0}
+.panel{display:none;flex-direction:column;gap:24px}
+.panel.show{display:flex}
 .field{display:flex;flex-direction:column;gap:8px}
 label,.lab{font-weight:700;font-size:16px}
 input[type=text],input[type=tel]{width:100%;min-height:50px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit;font-size:17px}
-input:focus-visible,button:focus-visible,.pick:focus-within{outline:2px solid var(--coral);outline-offset:2px}
+input:focus-visible,button:focus-visible,.pick:focus-within,.seg label:focus-within{outline:2px solid var(--coral);outline-offset:2px}
 .hint{font-size:14px;color:var(--muted)}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.calhead b{font-size:18px}
+.nav{background:transparent;color:var(--text);border:1px solid #6A5F59;border-radius:999px;width:44px;height:44px;font-size:18px;cursor:pointer}
+.nav[disabled]{opacity:.3;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{text-align:center;font-size:13px;color:var(--muted);padding:4px 0}
+.day{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:16px;color:#6e625b;border:1px solid transparent;background:transparent}
+.day.fri{color:var(--text);border:1px solid var(--coral);background:#2A1E1A;font-weight:700;cursor:pointer}
+.day.fri:hover{background:#3A251E}
+.day.sel{background:var(--coral);color:var(--bg);border-color:var(--coral)}
+.picked{min-height:1.7em;font-weight:700;color:var(--cream)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-weight:700}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked + span{color:var(--bg)}
+.seg label:has(input:checked){background:var(--coral);border-color:var(--coral);color:var(--bg)}
 .photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pick{position:relative;aspect-ratio:3/4;background:var(--surface);border:1px dashed #6A5F59;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;color:var(--muted);font-size:15px;padding:12px}
 .pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
@@ -35,12 +59,20 @@ input:focus-visible,button:focus-visible,.pick:focus-within{outline:2px solid va
 details{font-size:14px;color:var(--muted)}
 details summary{cursor:pointer;color:var(--cream)}
 details ul{margin:10px 0 0;padding-left:18px}
-.btn{background:var(--coral);color:var(--bg);font-weight:700;font-size:18px;border:0;border-radius:999px;min-height:54px;padding:14px 30px;cursor:pointer;font-family:inherit}
-.btn[disabled]{opacity:.55;cursor:wait}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{background:var(--coral);color:var(--bg);font-weight:700;font-size:18px;border:0;border-radius:999px;min-height:54px;padding:14px 30px;cursor:pointer;flex:1 1 200px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.wait{cursor:wait}
+.ghost{background:transparent;color:var(--text);border:1px solid #6A5F59;border-radius:999px;min-height:54px;padding:14px 26px;font-size:16px;cursor:pointer}
 .msg{min-height:1.5em;font-size:15px}
 .msg.err{color:#FF9B85}
-.done{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:40px 28px;display:none;flex-direction:column;gap:14px;text-align:center;align-items:center}
-.done h2{margin:0;font-weight:900;font-size:30px}
+.pay{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px}
+.amount{font-family:'Outfit',sans-serif;font-weight:700;font-size:48px;line-height:1.1;color:var(--coral);font-variant-numeric:tabular-nums}
+.rowkv{display:flex;justify-content:space-between;gap:16px;align-items:center;border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap}
+.rowkv span:first-child{color:var(--muted)}
+.rowkv b{font-size:19px}
+.copy{background:var(--cream);color:var(--bg);border:0;border-radius:999px;min-height:40px;padding:8px 18px;font-weight:700;cursor:pointer}
+.note{background:#2A1E1A;border:1px solid #6b3b2f;border-radius:14px;padding:16px 18px;font-weight:500}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 </style>
 </head>
@@ -51,18 +83,46 @@ details ul{margin:10px 0 0;padding-left:18px}
 <a href="index.html" style="color:#D9CCC4;font-size:15px;border-bottom:1px solid #6A5F59">소개로 돌아가기</a>
 </div>
 
-<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:12px">
 <span class="eyebrow">APPLY</span>
 <h1>참가 신청</h1>
-<p class="sub">매주 금요일 저녁 8시 ~ 12시<br>서울 서초구 강남대로99길 23-9 지하 1층</p>
+<p class="sub">매주 금요일 저녁 8시 ~ 12시 · 서울 서초구 강남대로99길 23-9 지하 1층</p>
 </div>
 
-<form id="f" novalidate>
+<ol class="steps" id="steps" aria-label="신청 단계">
+<li class="on">1 날짜 선택</li><li>2 정보 입력</li><li>3 입금</li>
+</ol>
+
+<!-- STEP 1 -->
+<section class="panel show" id="p1" aria-label="날짜 선택">
+<div class="cal">
+<div class="calhead">
+<button type="button" class="nav" id="prev" aria-label="이전 달">‹</button>
+<b id="mt"></b>
+<button type="button" class="nav" id="next" aria-label="다음 달">›</button>
+</div>
+<div class="grid" id="dows"></div>
+<div class="grid" id="days" style="margin-top:6px"></div>
+</div>
+<span class="hint">참가는 매주 금요일만 가능해요. 테두리가 있는 날짜를 눌러 주세요.</span>
+<div class="picked" id="picked" role="status" aria-live="polite"></div>
+<div class="btns"><button type="button" class="btn" id="to2" disabled>다음</button></div>
+</section>
+
+<!-- STEP 2 -->
+<section class="panel" id="p2" aria-label="정보 입력">
+<form id="f" novalidate style="display:flex;flex-direction:column;gap:24px">
 <div class="field"><label for="name">이름</label><input id="name" name="name" type="text" autocomplete="name" maxlength="50" required></div>
+<div class="field">
+<span class="lab" id="gl">성별</span>
+<div class="seg" role="radiogroup" aria-labelledby="gl">
+<label><input type="radio" name="gender" value="male"><span>남자</span></label>
+<label><input type="radio" name="gender" value="female"><span>여자</span></label>
+</div>
+</div>
 <div class="field"><label for="birth">생년월일</label><input id="birth" name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="예: 19950101" required><span class="hint">숫자 8자리로 입력해 주세요.</span></div>
 <div class="field"><label for="phone">휴대폰번호</label><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 01012345678" required></div>
 <div class="field"><label for="job">직업</label><input id="job" name="job" type="text" maxlength="100" required></div>
-
 <div class="field">
 <span class="lab">본인 사진 2장</span>
 <div class="photos">
@@ -70,31 +130,42 @@ details ul{margin:10px 0 0;padding-left:18px}
 <label class="pick" id="pick2"><span>사진 2<br>눌러서 선택</span><img alt="선택한 사진 2 미리보기"><input id="photo2" type="file" accept="image/*" aria-label="본인 사진 2"></label>
 </div>
 </div>
-
 <div class="consent">
 <label class="check"><input id="consent" type="checkbox"><span>개인정보 수집·이용에 동의합니다. (필수)</span></label>
 <details>
 <summary>수집 내용 자세히 보기</summary>
 <ul>
-<li>수집 항목: 이름, 생년월일, 휴대폰번호, 직업, 본인 사진 2장</li>
+<li>수집 항목: 이름, 성별, 생년월일, 휴대폰번호, 직업, 본인 사진 2장</li>
 <li>수집 목적: 참가 신청 접수 및 참가 안내</li>
 <li>보유 기간: 수집 목적 달성 후 지체 없이 파기</li>
 <li>동의하지 않으시면 신청이 어려워요.</li>
 </ul>
 </details>
 </div>
-
 <input class="hp" type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn" id="go" type="submit">신청하기</button>
+<div class="btns">
+<button type="button" class="ghost" id="back1">이전</button>
+<button class="btn" id="go" type="submit">다음: 입금 안내</button>
+</div>
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 </form>
+</section>
 
-<div class="done" id="done">
-<svg width="72" height="36" viewBox="0 0 64 32" aria-hidden="true"><circle cx="20" cy="16" r="15" fill="#EFE2D8"/><circle cx="42" cy="16" r="15" fill="#F26B4B"/></svg>
-<h2>신청이 접수됐어요</h2>
-<p class="sub">확인 후 연락드릴게요.</p>
-<a href="index.html" style="border:1px solid #6A5F59;border-radius:999px;padding:12px 26px;margin-top:6px">소개 페이지로 돌아가기</a>
+<!-- STEP 3 -->
+<section class="panel" id="p3" aria-label="입금 안내">
+<div class="note">신청이 접수됐어요. 아래 계좌로 입금해 주셔야 참가가 확정돼요.</div>
+<div class="pay">
+<div class="rowkv" style="border-top:0;padding-top:0"><span>입금 금액</span><span class="amount" id="amt"></span></div>
+<div class="rowkv"><span>은행</span><b>우리은행</b></div>
+<div class="rowkv"><span>계좌번호</span><span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b id="acct">1002-438-869644</b><button type="button" class="copy" id="cp">계좌번호 복사</button></span></div>
+<div class="rowkv"><span>예금주</span><b>박하람</b></div>
+<div class="rowkv"><span>참가 날짜</span><b id="sdate"></b></div>
+<div class="rowkv"><span>신청자</span><b id="sname"></b></div>
 </div>
+<p class="sub">입금자명은 신청하신 이름과 같게 해주세요. 입금이 확인되면 참가가 확정돼요.</p>
+<div class="btns"><a class="btn" href="index.html" style="display:flex;align-items:center;justify-content:center">소개 페이지로 돌아가기</a></div>
+<div class="msg" id="cpmsg" role="status" aria-live="polite"></div>
+</section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -104,6 +175,62 @@ details ul{margin:10px 0 0;padding-left:18px}
   var sb = supabase.createClient(window.FRIEND_CONFIG.url, window.FRIEND_CONFIG.key);
   var $ = function(id){return document.getElementById(id)};
   var files = {1:null, 2:null};
+  var selDate = null;       // 'YYYY-MM-DD'
+  var PRICE = {male:59000, female:39000};
+  var DOW = ['일','월','화','수','목','금','토'];
+
+  function pad(n){ return (n<10?'0':'')+n; }
+  function ymd(y,m,d){ return y+'-'+pad(m+1)+'-'+pad(d); }
+  var now = new Date(); var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var view = {y: today.getFullYear(), m: today.getMonth()};
+  var minView = {y: view.y, m: view.m};
+  var maxM = new Date(today.getFullYear(), today.getMonth()+3, 1);
+  var maxView = {y: maxM.getFullYear(), m: maxM.getMonth()};
+
+  function setStep(n){
+    ['p1','p2','p3'].forEach(function(id,i){ $(id).classList.toggle('show', i===n-1); });
+    var li = $('steps').children;
+    for(var i=0;i<li.length;i++){ li[i].className = i===n-1 ? 'on' : (i<n-1 ? 'done' : ''); }
+    window.scrollTo(0,0);
+  }
+
+  // calendar
+  $('dows').innerHTML = DOW.map(function(d){ return '<div class="dow">'+d+'</div>'; }).join('');
+  function sameView(a,b){ return a.y===b.y && a.m===b.m; }
+  function label(dstr){
+    var p=dstr.split('-'); return (+p[1])+'월 '+(+p[2])+'일 금요일';
+  }
+  function renderCal(){
+    $('mt').textContent = view.y+'년 '+(view.m+1)+'월';
+    $('prev').disabled = sameView(view,minView);
+    $('next').disabled = sameView(view,maxView);
+    var first = new Date(view.y, view.m, 1).getDay();
+    var len = new Date(view.y, view.m+1, 0).getDate();
+    var box = $('days'); box.textContent='';
+    for(var i=0;i<first;i++){ box.appendChild(document.createElement('div')); }
+    for(var d=1; d<=len; d++){
+      var dt = new Date(view.y, view.m, d), str = ymd(view.y, view.m, d);
+      var isFri = dt.getDay()===5 && dt > today;
+      var el;
+      if(isFri){
+        el = document.createElement('button'); el.type='button';
+        el.className = 'day fri'+(selDate===str?' sel':'');
+        el.setAttribute('aria-label', (view.m+1)+'월 '+d+'일 금요일 선택');
+        el.setAttribute('aria-pressed', selDate===str ? 'true':'false');
+        (function(s){ el.onclick=function(){ selDate=s; $('picked').textContent='선택한 날짜: '+label(s)+' · 저녁 8시 ~ 12시'; $('to2').disabled=false; renderCal(); }; })(str);
+      } else {
+        el = document.createElement('div'); el.className='day';
+      }
+      el.textContent = d;
+      box.appendChild(el);
+    }
+  }
+  $('prev').onclick=function(){ if(view.m===0){view={y:view.y-1,m:11};} else {view={y:view.y,m:view.m-1};} renderCal(); };
+  $('next').onclick=function(){ if(view.m===11){view={y:view.y+1,m:0};} else {view={y:view.y,m:view.m+1};} renderCal(); };
+  renderCal();
+
+  $('to2').onclick=function(){ if(selDate) setStep(2); };
+  $('back1').onclick=function(){ setStep(1); };
 
   function msg(t, err){ var m=$('msg'); m.textContent=t||''; m.className='msg'+(err?' err':''); }
 
@@ -144,22 +271,27 @@ details ul{margin:10px 0 0;padding-left:18px}
   });
 
   function digits(v){ return String(v||'').replace(/\D/g,''); }
+  function won(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')+'원'; }
 
   $('f').addEventListener('submit', function(e){
     e.preventDefault();
     if ($('website').value) return;
+    if(!selDate){ setStep(1); return; }
     var name=$('name').value.trim(), job=$('job').value.trim(), birth=digits($('birth').value), phone=digits($('phone').value);
+    var g = document.querySelector('input[name=gender]:checked');
     if(!name){ msg('이름을 입력해 주세요.', true); $('name').focus(); return; }
-    var y=+birth.slice(0,4), mo=+birth.slice(4,6), d=+birth.slice(6,8), now=new Date().getFullYear();
-    if(birth.length!==8 || y<1930 || y>now || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
+    if(!g){ msg('성별을 선택해 주세요.', true); return; }
+    var gender = g.value;
+    var y=+birth.slice(0,4), mo=+birth.slice(4,6), d=+birth.slice(6,8), cy=new Date().getFullYear();
+    if(birth.length!==8 || y<1930 || y>cy || mo<1 || mo>12 || d<1 || d>31){ msg('생년월일을 숫자 8자리로 입력해 주세요. 예: 19950101', true); $('birth').focus(); return; }
     if(!/^01\d{8,9}$/.test(phone)){ msg('휴대폰번호를 확인해 주세요. 예: 01012345678', true); $('phone').focus(); return; }
     if(!job){ msg('직업을 입력해 주세요.', true); $('job').focus(); return; }
     if(!files[1] || !files[2]){ msg('본인 사진 2장을 모두 선택해 주세요.', true); return; }
     if(!$('consent').checked){ msg('개인정보 수집·이용에 동의해 주세요.', true); return; }
 
-    var btn=$('go'); btn.disabled=true; msg('사진을 올리는 중이에요. 잠시만 기다려 주세요.');
+    var btn=$('go'); btn.disabled=true; btn.classList.add('wait'); msg('사진을 올리는 중이에요. 잠시만 기다려 주세요.');
     var id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random().toString(16).slice(2));
-    var p1 = id+'/1.jpg', p2 = id+'/2.jpg';
+    var p1 = id+'/1.jpg', p2 = id+'/2.jpg', amount = PRICE[gender];
 
     Promise.all([shrink(files[1]), shrink(files[2])]).then(function(bl){
       return sb.storage.from('applicant-photos').upload(p1, bl[0], {contentType:'image/jpeg', upsert:false}).then(function(r){
@@ -167,17 +299,27 @@ details ul{margin:10px 0 0;padding-left:18px}
         return sb.storage.from('applicant-photos').upload(p2, bl[1], {contentType:'image/jpeg', upsert:false});
       }).then(function(r){
         if(r.error) throw r.error;
-        return sb.from('applications').insert({name:name, birth:birth, phone:phone, job:job, photo1:p1, photo2:p2, consent:true});
+        return sb.from('applications').insert({event_date:selDate, gender:gender, amount:amount, name:name, birth:birth, phone:phone, job:job, photo1:p1, photo2:p2, consent:true});
       });
     }).then(function(r){
       if(r.error) throw r.error;
-      $('f').style.display='none'; $('done').style.display='flex'; window.scrollTo(0,0);
+      $('amt').textContent = won(amount);
+      $('sdate').textContent = label(selDate);
+      $('sname').textContent = name;
+      setStep(3);
     }).catch(function(err){
       console.error(err);
       msg('신청이 전송되지 않았어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 인스타 DM(@fri.end.seoul)으로 문의해 주세요.', true);
-      btn.disabled=false;
+      btn.disabled=false; btn.classList.remove('wait');
     });
   });
+
+  $('cp').onclick=function(){
+    var t = '1002-438-869644';
+    try {
+      navigator.clipboard.writeText(t).then(function(){ $('cpmsg').textContent='계좌번호가 복사됐어요.'; }, function(){ $('cpmsg').textContent='복사가 안 되면 계좌번호를 직접 선택해서 복사해 주세요.'; });
+    } catch(e){ $('cpmsg').textContent='복사가 안 되면 계좌번호를 직접 선택해서 복사해 주세요.'; }
+  };
 })();
 </script>
 </body>
